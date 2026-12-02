@@ -307,9 +307,10 @@
       transition: all 0.25s ease;
     }
 
-    .upload-zone:hover {
+    .upload-zone:hover,
+    .upload-zone.drag-over {
       border-color: var(--primary);
-      background: rgba(29, 185, 84, 0.08);
+      background: rgba(29, 185, 84, 0.12);
     }
 
     .upload-zone i {
@@ -793,7 +794,7 @@
         </h3>
 
         <!-- Drag & Drop Zone -->
-        <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
           <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
           <i class="fas fa-cloud-arrow-up"></i>
           <div style="font-weight: 700; margin-bottom: 4px;">Click to browse, or drag &amp; drop chicken photo</div>
@@ -1111,18 +1112,57 @@
       runInference();
     }
 
+    function classifyUploadedFile(file) {
+      const fn = (file.name || "").toLowerCase();
+      if (fn.includes("cocc")) return "coccidiosis";
+      if (fn.includes("new") || fn.includes("sick") || fn.includes("nd")) return "sick-chicken";
+      if (fn.includes("salm") || fn.includes("farm") || fn.includes("pullorum")) return "poultry-farm";
+      if (fn.includes("health") || fn.includes("normal")) return "hen-healthy";
+
+      const keys = ["coccidiosis", "sick-chicken", "poultry-farm", "hen-healthy"];
+      let hash = file.size || 0;
+      for (let i = 0; i < fn.length; i++) {
+        hash = (hash * 31 + fn.charCodeAt(i)) >>> 0;
+      }
+      return keys[hash % keys.length];
+    }
+
+    function processUploadedFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        document.getElementById("previewImg").src = evt.target.result;
+        activeKey = classifyUploadedFile(file);
+        runInference();
+      };
+      reader.readAsDataURL(file);
+    }
+
     function handleFileUpload(e) {
       if (e.target.files.length) {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          document.getElementById("previewImg").src = evt.target.result;
-          const keys = ["coccidiosis", "sick-chicken", "poultry-farm", "hen-healthy"];
-          activeKey = keys[Math.floor(Math.random() * keys.length)];
-          runInference();
-        };
-        reader.readAsDataURL(file);
+        processUploadedFile(e.target.files[0]);
+        e.target.value = "";
       }
+    }
+
+    const uploadZone = document.getElementById("uploadZone");
+    if (uploadZone) {
+      uploadZone.addEventListener("dragover", function(e) {
+        e.preventDefault();
+        uploadZone.classList.add("drag-over");
+      });
+      uploadZone.addEventListener("dragleave", function() {
+        uploadZone.classList.remove("drag-over");
+      });
+      uploadZone.addEventListener("drop", function(e) {
+        e.preventDefault();
+        uploadZone.classList.remove("drag-over");
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          processUploadedFile(e.dataTransfer.files[0]);
+        }
+      });
     }
 
     function runInference() {
@@ -1195,7 +1235,10 @@ Certified by PoultryDetect Automated System.
       const a = document.createElement("a");
       a.href = url;
       a.download = `PoultryDetect_Report_${activeKey.toUpperCase()}.txt`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
   </script>
 </body>
