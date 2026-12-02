@@ -143,7 +143,7 @@ Double-click `index.html` to launch the application.
 │   ├── Poultrydisease_Project.pdf  # Project dossier & specifications
 │   └── workflow.txt                # Engineering methodology notes
 ├── videodemo/
-│   └── Recording 2025-07-01.mp4    # Video demonstration
+│   └── Recording 2025-07-01 213119.mp4 # Video demonstration
 ├── app.py                          # Flask application server
 ├── dashboard.html                  # Diagnostic studio page
 ├── index.html                      # Main deployed interactive web application

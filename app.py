@@ -1,4 +1,5 @@
-from flask import Flask, render_template, request, send_from_directory
+from flask import Flask, redirect, render_template, request, send_from_directory
+from werkzeug.utils import secure_filename
 import numpy as np
 import os
 import webbrowser
@@ -40,7 +41,23 @@ def dashboard():
 @app.route('/login')
 @app.route('/login.html')
 def login():
-    return send_from_directory(".", "login.html")
+    return redirect('/')
+
+@app.route('/blog')
+def blog():
+    return render_template('blog.html')
+
+@app.route('/blog-single')
+def blog_single():
+    return render_template('blog-single.html')
+
+@app.route('/portfolio')
+def portfolio():
+    return render_template('portfolio-details.html')
+
+@app.route('/contact')
+def contact():
+    return redirect('/#about')
 
 @app.route('/predict', methods=['GET', 'POST'])
 def predict():
@@ -51,7 +68,11 @@ def predict():
         if file.filename == '':
             return render_template('predict.html', prediction="No file selected.")
 
-        file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+        filename = secure_filename(file.filename)
+        if not filename:
+            return render_template('predict.html', prediction="Invalid file name.")
+
+        file_path = os.path.join(UPLOAD_FOLDER, filename)
         file.save(file_path)
 
         if model is not None:
